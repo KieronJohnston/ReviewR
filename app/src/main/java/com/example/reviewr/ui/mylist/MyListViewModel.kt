@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 // My List logic
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -46,33 +45,6 @@ class MyListViewModel(private val dao: EntryDao) : ViewModel() {
 
     fun selectStatus(status: EntryStatus?) {
         _selectedStatus.value = status
-    }
-
-    // Test entry (replaced by the Add page in Step 4)
-    fun addTestEntry() {
-        val type = _selectedType.value
-        val status = EntryStatus.optionsFor(type).random()
-        val totalEpisodes = if (type == MediaType.ANIME) listOf(12, 24, 26).random() else null
-        val watched = when {
-            totalEpisodes == null -> 0
-            status == EntryStatus.COMPLETED -> totalEpisodes
-            else -> (0..totalEpisodes).random()
-        }
-
-        viewModelScope.launch {
-            dao.save(
-                Entry(
-                    title = "Test ${type.label.removeSuffix("s")} ${(1..999).random()}",
-                    type = type,
-                    status = status,
-                    rating = (0..10).random() / 2f,
-                    dateFinished = if (status == EntryStatus.COMPLETED) System.currentTimeMillis() else null,
-                    episodesWatched = watched,
-                    totalEpisodes = totalEpisodes,
-                    hoursPlayed = if (type == MediaType.GAME) (1..120).random() else 0
-                )
-            )
-        }
     }
 
     // Creates this ViewModel with the database

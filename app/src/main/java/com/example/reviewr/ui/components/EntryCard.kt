@@ -24,20 +24,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import com.example.reviewr.data.Entry
 import com.example.reviewr.data.MediaType
+import java.io.File
 
 // Entry card (one row in My List)
 @Composable
-fun EntryCard(entry: Entry, modifier: Modifier = Modifier) {
+fun EntryCard(entry: Entry, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Card(
+        onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(modifier = Modifier.fillMaxWidth().height(120.dp)) {
 
             // Cover
-            CoverTile(
+            CoverImage(
+                coverPath = entry.coverUri,
                 title = entry.title,
                 modifier = Modifier.width(84.dp).fillMaxHeight()
             )
@@ -102,7 +107,22 @@ private fun EntryProgress(entry: Entry) {
     }
 }
 
-// Cover tile (first letter on a colour, until cover pictures come in Step 4)
+// Cover image (the picked picture, or a letter tile if there isn't one)
+@Composable
+fun CoverImage(coverPath: String?, title: String, modifier: Modifier = Modifier) {
+    if (coverPath != null) {
+        AsyncImage(
+            model = File(coverPath),
+            contentDescription = "Cover for $title",
+            contentScale = ContentScale.Crop,
+            modifier = modifier
+        )
+    } else {
+        CoverTile(title = title, modifier = modifier)
+    }
+}
+
+// Letter tile (first letter of the title on a colour)
 private val tileColours = listOf(
     Color(0xFF5B3FA8),
     Color(0xFF7A3E9D),
