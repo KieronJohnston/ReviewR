@@ -97,7 +97,11 @@ fun MyListScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     items(entries, key = { it.id }) { entry ->
-                        EntryCard(entry = entry, onClick = { onEntryClick(entry.id) })
+                        EntryCard(
+                            entry = entry,
+                            onClick = { onEntryClick(entry.id) },
+                            onAddOne = { viewModel.addOne(entry) }
+                        )
                     }
                 }
             }

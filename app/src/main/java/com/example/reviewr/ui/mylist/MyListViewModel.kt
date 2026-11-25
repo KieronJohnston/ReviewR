@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 // My List logic
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -45,6 +46,11 @@ class MyListViewModel(private val dao: EntryDao) : ViewModel() {
 
     fun selectStatus(status: EntryStatus?) {
         _selectedStatus.value = status
+    }
+
+    // Quick +1 from a card
+    fun addOne(entry: Entry) {
+        viewModelScope.launch { dao.addOne(entry) }
     }
 
     // Creates this ViewModel with the database

@@ -15,6 +15,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.reviewr.data.Entry
 import com.example.reviewr.data.EntryDao
 import com.example.reviewr.data.EntryStatus
+import com.example.reviewr.data.ImageStorage
 import com.example.reviewr.data.MediaType
 import com.example.reviewr.data.ReviewRDatabase
 import com.example.reviewr.ui.components.todayMillis
@@ -22,8 +23,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.util.UUID
 
 // Everything typed into the Add / Edit page
 data class EditUiState(
@@ -160,20 +159,9 @@ class EditEntryViewModel(
         uiState = uiState.copy(coverPath = null)
     }
 
-    // Copies the picked picture into the app's own storage,
-    // so it still works if the original is deleted from the gallery
-    private fun copyCoverIntoApp(uri: Uri): String? {
-        return try {
-            val folder = File(app.filesDir, "covers").apply { mkdirs() }
-            val file = File(folder, "${UUID.randomUUID()}.jpg")
-            app.contentResolver.openInputStream(uri)?.use { input ->
-                file.outputStream().use { output -> input.copyTo(output) }
-            } ?: return null
-            file.absolutePath
-        } catch (e: Exception) {
-            null
-        }
-    }
+    // Copies the picked picture into the app's own storage
+    private fun copyCoverIntoApp(uri: Uri): String? =
+        ImageStorage.copyIntoApp(app, uri, "covers")
 
     // Saving
     fun save(onSaved: () -> Unit) {
@@ -207,7 +195,7 @@ class EditEntryViewModel(
             // Tidy up the old picture if it was replaced or removed
             val oldCover = originalCoverPath
             if (oldCover != null && oldCover != state.coverPath) {
-                withContext(Dispatchers.IO) { File(oldCover).delete() }
+                withContext(Dispatchers.IO) { ImageStorage.delete(oldCover) }
             }
             onSaved()
         }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,13 +34,18 @@ import java.io.File
 
 // Entry card (one row in My List)
 @Composable
-fun EntryCard(entry: Entry, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun EntryCard(
+    entry: Entry,
+    onClick: () -> Unit,
+    onAddOne: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Card(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Row(modifier = Modifier.fillMaxWidth().height(120.dp)) {
+        Row(modifier = Modifier.fillMaxWidth().height(136.dp)) {
 
             // Cover
             CoverImage(
@@ -72,7 +79,7 @@ fun EntryCard(entry: Entry, onClick: () -> Unit, modifier: Modifier = Modifier) 
                 StarRating(rating = entry.rating)
 
                 // Progress
-                EntryProgress(entry = entry)
+                EntryProgress(entry = entry, onAddOne = onAddOne)
             }
         }
     }
@@ -80,7 +87,7 @@ fun EntryCard(entry: Entry, onClick: () -> Unit, modifier: Modifier = Modifier) 
 
 // Progress (episodes for anime, hours for games)
 @Composable
-private fun EntryProgress(entry: Entry) {
+private fun EntryProgress(entry: Entry, onAddOne: () -> Unit) {
     when (entry.type) {
         MediaType.ANIME -> {
             val total = entry.totalEpisodes
@@ -96,14 +103,42 @@ private fun EntryProgress(entry: Entry) {
                     text = "${entry.episodesWatched} / ${total ?: "?"} ep",
                     style = MaterialTheme.typography.labelMedium
                 )
+                Spacer(modifier = Modifier.width(8.dp))
+                AddOneButton(
+                    onClick = onAddOne,
+                    enabled = total == null || entry.episodesWatched < total
+                )
             }
         }
-        MediaType.GAME -> Text(
-            text = "${entry.hoursPlayed} hrs played",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        MediaType.GAME -> {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "${entry.hoursPlayed} hrs played",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                AddOneButton(onClick = onAddOne)
+            }
+        }
         MediaType.MOVIE -> Unit
+    }
+}
+
+// Quick +1 button
+@Composable
+fun AddOneButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    FilledTonalButton(
+        onClick = onClick,
+        enabled = enabled,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+        modifier = modifier.height(30.dp)
+    ) {
+        Text(text = "+1", style = MaterialTheme.typography.labelLarge)
     }
 }
 
