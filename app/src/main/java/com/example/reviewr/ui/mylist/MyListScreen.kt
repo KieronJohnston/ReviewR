@@ -25,7 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,9 +46,10 @@ fun MyListScreen(
     onEntryClick: (Int) -> Unit,
     viewModel: MyListViewModel = viewModel(factory = MyListViewModel.Factory)
 ) {
-    val selectedType by viewModel.selectedType.collectAsStateWithLifecycle()
-    val selectedStatus by viewModel.selectedStatus.collectAsStateWithLifecycle()
-    val entries by viewModel.entries.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val selectedType = uiState.selectedType
+    val selectedStatus = uiState.selectedStatus
+    val entries = uiState.entries
 
     Scaffold(
         // Heading
@@ -115,7 +116,7 @@ private fun TypeSwitcher(
     selectedType: MediaType,
     onTypeSelected: (MediaType) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
 
     Box {
         TextButton(onClick = { expanded = true }) {

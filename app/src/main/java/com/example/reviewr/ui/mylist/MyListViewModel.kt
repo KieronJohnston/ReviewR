@@ -16,36 +16,47 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+// Everything the My List page shows
+data class MyListUiState(
+    val selectedType: MediaType = MediaType.ANIME,
+    val selectedStatus: EntryStatus? = null,
+    val entries: List<Entry> = emptyList()
+)
 
 // My List logic
 @OptIn(ExperimentalCoroutinesApi::class)
 class MyListViewModel(private val dao: EntryDao) : ViewModel() {
 
     // Selected type and status
-    private val _selectedType = MutableStateFlow(MediaType.ANIME)
-    val selectedType: StateFlow<MediaType> = _selectedType
+    private val selectedType = MutableStateFlow(MediaType.ANIME)
+    private val selectedStatus = MutableStateFlow<EntryStatus?>(null)
 
-    private val _selectedStatus = MutableStateFlow<EntryStatus?>(null)
-    val selectedStatus: StateFlow<EntryStatus?> = _selectedStatus
+    // Entries for the selected type (paired with the type so they always match)
+    private val entriesForType = selectedType.flatMapLatest { type ->
+        dao.getEntriesByType(type).map { list -> type to list }
+    }
 
-    // Entries shown in the list
-    val entries: StateFlow<List<Entry>> = combine(
-        _selectedType.flatMapLatest { type -> dao.getEntriesByType(type) },
-        _selectedStatus
-    ) { list, status ->
-        if (status == null) list else list.filter { it.status == status }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    // UI state
+    val uiState: StateFlow<MyListUiState> = combine(entriesForType, selectedStatus) { (type, list), status ->
+        MyListUiState(
+            selectedType = type,
+            selectedStatus = status,
+            entries = if (status == null) list else list.filter { it.status == status }
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MyListUiState())
 
     // Changing type and status
     fun selectType(type: MediaType) {
-        _selectedType.value = type
-        _selectedStatus.value = null
+        selectedStatus.value = null
+        selectedType.value = type
     }
 
     fun selectStatus(status: EntryStatus?) {
-        _selectedStatus.value = status
+        selectedStatus.value = status
     }
 
     // Quick +1 from a card

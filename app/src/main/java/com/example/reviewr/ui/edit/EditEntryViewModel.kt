@@ -44,6 +44,10 @@ data class EditUiState(
 }
 
 // Add / Edit logic
+// The form uses Compose state (mutableStateOf) instead of StateFlow on purpose:
+// Google recommends this for text fields, because StateFlow updates arrive a moment
+// late and can make the cursor jump while typing.
+// https://developer.android.com/develop/ui/compose/text/state-hoisting
 class EditEntryViewModel(
     private val app: Application,
     private val dao: EntryDao,
