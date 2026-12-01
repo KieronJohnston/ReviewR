@@ -21,9 +21,6 @@ abstract class EntryDao {
     @Query("SELECT * FROM entries WHERE isFavourite = 1")
     abstract fun getFavourites(): Flow<List<Entry>>
 
-    @Query("SELECT COUNT(*) FROM entries WHERE type = :type")
-    abstract fun countByType(type: MediaType): Flow<Int>
-
     // Profile stats (average only counts entries that have a rating)
     @Query(
         "SELECT type, COUNT(*) AS entryCount, " +

@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,10 +19,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,11 +51,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
 import com.example.reviewr.data.EntryStatus
 import com.example.reviewr.data.MediaType
+import com.example.reviewr.data.network.JikanAnime
 import com.example.reviewr.ui.components.CoverImage
 import com.example.reviewr.ui.components.StarRatingInput
 import com.example.reviewr.ui.components.formatDate
@@ -96,6 +105,17 @@ fun EditEntryScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+
+            // Search MyAnimeList (only when adding an anime)
+            if (state.isNew && state.type == MediaType.ANIME) {
+                AnimeSearchSection(
+                    query = viewModel.searchQuery,
+                    searchState = viewModel.searchState,
+                    onQueryChange = viewModel::updateSearchQuery,
+                    onSearch = viewModel::search,
+                    onResultClick = viewModel::chooseSearchResult
+                )
+            }
 
             // Cover picture
             CoverPicker(
@@ -289,6 +309,112 @@ private fun NumberField(
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = modifier
     )
+}
+
+// Search area (box, then a spinner, results or a message)
+@Composable
+private fun AnimeSearchSection(
+    query: String,
+    searchState: SearchUiState,
+    onQueryChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onResultClick: (JikanAnime) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel("Search MyAnimeList")
+
+        // Search box (search with the button or the keyboard's search key)
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            label = { Text("Anime name") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+            trailingIcon = {
+                IconButton(onClick = onSearch) {
+                    Icon(imageVector = Icons.Filled.Search, contentDescription = "Search")
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        // What's shown under the box
+        when (searchState) {
+            SearchUiState.Idle -> Unit
+
+            SearchUiState.Loading -> Box(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+
+            is SearchUiState.NoResults -> Text(
+                text = "No anime found for \"${searchState.query}\"",
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            is SearchUiState.Error -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = searchState.message,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = onSearch) { Text("Retry") }
+            }
+
+            is SearchUiState.Results -> Column {
+                searchState.anime.forEach { anime ->
+                    SearchResultRow(anime = anime, onClick = { onResultClick(anime) })
+                }
+            }
+        }
+
+        // Credit for where the data comes from
+        Text(
+            text = "Search data from MyAnimeList via Tenrai (tenrai.org)",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+// One search result
+@Composable
+private fun SearchResultRow(anime: JikanAnime, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AsyncImage(
+            model = anime.coverUrl,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(width = 44.dp, height = 62.dp)
+                .clip(RoundedCornerShape(6.dp))
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = anime.title, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = listOfNotNull(
+                    anime.titleEnglish?.takeIf { it != anime.title },
+                    "${anime.episodes ?: "?"} eps",
+                    anime.year?.toString()
+                ).joinToString(" • "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
 }
 
 // Small heading above each section

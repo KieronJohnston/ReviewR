@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     // KSP
     alias(libs.plugins.ksp)
+    // Kotlin Serialization
+    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -17,8 +19,6 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -44,7 +44,6 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
-    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
 
@@ -60,17 +59,18 @@ dependencies {
     // Navigation
     implementation(libs.androidx.navigation.compose)
 
-    // Coil (cover pictures)
+    // Coil (cover pictures, including from the internet)
     implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
 
     // Icons
     implementation(libs.androidx.compose.material.icons.core)
 
-    testImplementation(libs.junit)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-    androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(libs.androidx.junit)
-    debugImplementation(libs.androidx.compose.ui.test.manifest)
+    // Retrofit and JSON (searching MyAnimeList)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.kotlinx.serialization)
+    implementation(libs.kotlinx.serialization.json)
+
+    // Layout Inspector support (debug builds only)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }

@@ -18,6 +18,9 @@ import com.example.reviewr.data.EntryStatus
 import com.example.reviewr.data.ImageStorage
 import com.example.reviewr.data.MediaType
 import com.example.reviewr.data.ReviewRDatabase
+import com.example.reviewr.data.network.AnimeSearchRepository
+import com.example.reviewr.data.network.JikanAnime
+import com.example.reviewr.data.network.SearchResult
 import com.example.reviewr.ui.components.todayMillis
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -43,6 +46,15 @@ data class EditUiState(
     val canSave: Boolean get() = title.isNotBlank()
 }
 
+// What the search area is showing
+sealed interface SearchUiState {
+    data object Idle : SearchUiState
+    data object Loading : SearchUiState
+    data class Results(val anime: List<JikanAnime>) : SearchUiState
+    data class NoResults(val query: String) : SearchUiState
+    data class Error(val message: String) : SearchUiState
+}
+
 // Add / Edit logic
 // The form uses Compose state (mutableStateOf) instead of StateFlow on purpose:
 // Google recommends this for text fields, because StateFlow updates arrive a moment
@@ -60,6 +72,15 @@ class EditEntryViewModel(
     private val entryId: Int = savedStateHandle.get<Int>("id") ?: -1
     private var originalCoverPath: String? = null
     private var isSaving = false
+
+    // Search
+    private val searchRepository = AnimeSearchRepository()
+
+    var searchQuery by mutableStateOf("")
+        private set
+
+    var searchState by mutableStateOf<SearchUiState>(SearchUiState.Idle)
+        private set
 
     // Loading
     init {
@@ -166,6 +187,48 @@ class EditEntryViewModel(
     // Copies the picked picture into the app's own storage
     private fun copyCoverIntoApp(uri: Uri): String? =
         ImageStorage.copyIntoApp(app, uri, "covers")
+
+    // Searching MyAnimeList
+    fun updateSearchQuery(query: String) {
+        searchQuery = query
+    }
+
+    fun search() {
+        val query = searchQuery.trim()
+        // Ignore empty searches, and taps while a search is already running
+        if (query.isEmpty() || searchState is SearchUiState.Loading) return
+
+        searchState = SearchUiState.Loading
+        viewModelScope.launch {
+            searchState = when (val result = searchRepository.search(query)) {
+                is SearchResult.Success ->
+                    if (result.anime.isEmpty()) SearchUiState.NoResults(query)
+                    else SearchUiState.Results(result.anime)
+                SearchResult.Offline ->
+                    SearchUiState.Error("You're offline. Check your connection and try again.")
+                SearchResult.TooManySearches ->
+                    SearchUiState.Error("Too many searches. Wait a moment and try again.")
+                SearchResult.Failed ->
+                    SearchUiState.Error("Something went wrong. Try again.")
+            }
+        }
+    }
+
+    // Fills the form from a search result
+    fun chooseSearchResult(anime: JikanAnime) {
+        uiState = uiState.copy(
+            title = anime.title,
+            totalEpisodes = anime.episodes?.toString() ?: ""
+        )
+        searchState = SearchUiState.Idle
+
+        // Download the cover in the background
+        val url = anime.coverUrl ?: return
+        viewModelScope.launch {
+            val path = withContext(Dispatchers.IO) { ImageStorage.downloadIntoApp(app, url, "covers") }
+            if (path != null) uiState = uiState.copy(coverPath = path)
+        }
+    }
 
     // Saving
     fun save(onSaved: () -> Unit) {
